@@ -1,33 +1,19 @@
 # Clinical Risk Transportability Across Health Systems
 
-## External Validation, Distribution Shift, and Recalibration for Sepsis Risk Prediction
+I trained three sepsis risk models in one health system and tested them in another. At ICU hour 6, the task is to estimate the probability of onset over the next 12 hours among patients with an ascertainable outcome.
 
-This repository studies how probabilistic clinical risk models behave
-when transported from one health-system environment to another.
+**The main shift was in the level of predicted risk.** In System B, the frozen LightGBM model predicted 1.66% on average. The event rate was 0.97% (175 of 17,982). AUROC changed from 0.6954 to 0.6538, with a 95% fixed-score bootstrap interval of −0.0908 to +0.0037 for the difference.
 
-Using the PhysioNet/Computing in Cardiology Challenge 2019 sepsis
-dataset, prediction models are developed and internally validated in
-**Health System A**, frozen, and then evaluated without modification in
-**Health System B**.
+| Predictions on System B | Brier score | Log loss |
+|---|---:|---:|
+| Constant risk from System A | 0.009739 | 0.057995 |
+| Frozen LightGBM | 0.009670 | 0.054843 |
+| Update the intercept in B | 0.009605 | 0.053152 |
+| Update the intercept and slope in B | 0.009607 | 0.053166 |
 
-The project focuses on a practical question:
+The first two rows use no B labels to fit predictions. The last two use five-fold cross-fitting within B, with calibrators estimated on the other four folds. Updating the intercept alone gave about the same scores as fitting both parameters. These rows measure adaptation within B. Performance in a third system remains unknown.
 
-> When a clinical risk model is moved from one health system to another,
-> what aspects of predictive reliability are preserved, what aspects
-> fail, and how much of that failure can be repaired through simple
-> target-system updating?
-
-The analysis emphasizes:
-
-- locked external validation;
-- discrimination and probability calibration;
-- cross-system measurement and missingness shift;
-- health-system domain separability;
-- target-system recalibration;
-- subgroup sensitivity.
-
-
-**External result.** LightGBM's AUROC changed from 0.6954 in System A to 0.6538 in System B. In B, mean predicted risk was 1.66% against an observed rate of 0.97%. The distinction between ranking and absolute risk motivated a separate [recalibration analysis](#target-system-recalibration). [AUROC intervals](#external-discrimination) · [Calcium sensitivity](#how-much-does-the-calcium-discrepancy-matter)
+[Check the public tables](scripts/check_public.py) · [External discrimination](#external-discrimination) · [Recalibration](#target-system-recalibration) · [Calcium sensitivity](#how-much-does-the-calcium-discrepancy-matter)
 
 ## Study Design
 
@@ -106,6 +92,10 @@ Patients are eligible only if:
 
 Patients without an observed event are classified as negative only when
 follow-up extends through ICU hour 18.
+
+In [System A](notebooks/01_cohort_audit.ipynb), 19,653 patients met the landmark and onset criteria. Of these, 954 (4.85%) had insufficient follow-up and no observed incident event. The final event rate therefore describes 18,699 patients with classifiable outcomes. Applying this model to all patients present at hour 6 would require assumptions about the missing outcomes.
+
+The [System B summary](results/frozen/tables/system_b_cohort_summary.csv) gives marginal counts for overlapping criteria. Subtracting those totals cannot isolate incomplete follow-up. The [external validation notebook](notebooks/04_system_b_external_validation.ipynb) counts that exclusion separately when the source records are available.
 
 
 ## Data
@@ -546,6 +536,8 @@ experiment.
 
 
 ## Reproducing the Analysis
+
+Run `python3 -B scripts/check_public.py` from the project root to check the published comparisons and notebook displays with the standard library. This check uses aggregate tables. Model fitting, individual predictions, resampling and masking require authorized source data.
 
 ### 1. Obtain the Source Data
 
