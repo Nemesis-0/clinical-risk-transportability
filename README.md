@@ -4,15 +4,15 @@
 
 Three models trained in Health System A were evaluated without refitting in Health System B. At ICU hour 6, each model predicted the risk of sepsis onset over the next 12 hours. The analysis included only patients whose outcomes could be determined.
 
-All three models overestimated average risk in System B. A separate five-fold analysis tested whether adjusting the intercept alone was enough. Adjusting the slope as well lowered the Brier score for both logistic models. For LightGBM, the two approaches gave nearly identical scores.
+In System B, all three models had lower estimated AUROCs and overestimated average risk. A separate five-fold analysis compared two ways to recalibrate each model using local outcomes. For both logistic models, adjusting the slope as well as the intercept reduced the Brier score. For LightGBM, the two approaches gave nearly identical scores.
 
-[Main results](#main-results) · [External discrimination](#external-discrimination) · [Measurement patterns](#domain-separability) · [Recalibration](#target-system-recalibration) · [Calcium sensitivity](#how-much-does-the-calcium-discrepancy-matter)
+[Main results](#main-results) · [Recalibration](#target-system-recalibration)
 
 ## Study Design
 
 ### Health System A
 
-System A supplied all development data. Cohort criteria, the prediction window, features and preprocessing were specified here. Internal validation, model selection, tuning and final fitting used System A only.
+Cohort definitions, predictors and preprocessing were specified in System A. Model selection, tuning, internal validation and final fitting used only System A data.
 
 ### Health System B
 
@@ -20,46 +20,28 @@ The primary evaluation in System B applied the complete System A pipeline unchan
 
 ## Prediction Task
 
-At hour 6, the models use information available through that hour to estimate the probability of a first reconstructed onset in `(6, 18]` hours after ICU admission.
+Each model uses measurements available through ICU hour 6 to predict onset in hours 7 through 18. The analysis reconstructs onset as six hours after the first positive challenge label. Patients with a positive label at their first observation were excluded because the transition time was unknown.
 
-Patients needed an observation at hour 6, no left truncation of onset and no onset through that hour. An observed onset in the next 12 hours counted as an event. Patients without an observed event counted as negative only if follow-up extended through hour 18.
+Patients had to be under observation at hour 6 with no evidence of onset by that time. An onset in the next 12 hours counted as an event. Classifying a patient as a non-event required follow-up through hour 18.
 
-In [System A](notebooks/01_cohort_audit.ipynb), 19,653 patients met the landmark and onset criteria. Of these, 954 (4.85%) had insufficient follow-up and no observed incident event. The final event rate therefore describes 18,699 patients with classifiable outcomes. Applying this model to all patients present at hour 6 would require assumptions about the missing outcomes.
+In System A, 19,653 patients met the landmark and onset criteria. Of these, 954 (4.85%) had insufficient follow-up and no observed incident event. The final event rate therefore describes 18,699 patients with classifiable outcomes. Extending the comparison to all patients present at hour 6 would require assumptions about the missing outcomes.
 
-The [System B summary](results/frozen/tables/system_b_cohort_summary.csv) gives marginal counts for overlapping criteria. Subtracting those totals cannot isolate incomplete follow-up. The [external validation notebook](notebooks/04_system_b_external_validation.ipynb) counts that exclusion separately when the source records are available.
-
+The [System B summary](results/frozen/tables/system_b_cohort_summary.csv) reports separate counts for criteria that overlap. Subtracting those totals cannot isolate incomplete follow-up. Notebook 04 counts that exclusion separately when the source records are available.
 
 ## Data
 
-The analysis uses the publicly available
-[**PhysioNet/Computing in Cardiology Challenge 2019 sepsis dataset**](https://physionet.org/content/challenge-2019/1.0.0/).
+The [PhysioNet 2019 sepsis challenge](https://physionet.org/content/challenge-2019/1.0.0/) supplied both cohorts. The repository contains aggregate results and omits the raw patient files.
 
-Raw cohort sizes:
-
-| Health system | Raw patients |
-|---|---:|
-| System A | 20,336 |
-| System B | 20,000 |
-
-Final analytic cohorts:
-
-| Health system | Eligible patients | Incident events | Event rate |
-|---|---:|---:|---:|
-| System A | 18,699 | 371 | 1.98% |
-| System B | 17,982 | 175 | 0.97% |
-
-Raw Challenge data are not redistributed in this repository.
-
-Users should obtain the original dataset from the
-[official PhysioNet Challenge 2019 dataset page](https://physionet.org/content/challenge-2019/1.0.0/)
-before reproducing the analysis.
-
+| Health system | Original cohort | Eligible patients | Incident events | Event rate |
+|---|---:|---:|---:|---:|
+| System A | 20,336 | 18,699 | 371 | 1.98% |
+| System B | 20,000 | 17,982 | 175 | 0.97% |
 
 ## Feature Representation
 
 Feature design is performed in System A only.
 
-The frozen representation contains **84 predictors** derived from:
+The frozen representation contains **84 predictors** derived from the following feature groups.
 
 - vital-sign summaries;
 - laboratory measurements;
@@ -173,7 +155,7 @@ In System A, AUROC ranged from 0.6845 to 0.6954. LightGBM had the highest point 
 
 ### External Discrimination
 
-AUROC was lower in System B for all three models. Both linear-model intervals lie below zero. The LightGBM interval includes zero and allows a loss of up to about 0.091.
+AUROC was lower in System B for all three models. The intervals for the changes in both logistic models lie below zero. For LightGBM, the 95% interval for the difference in AUROC extends from −0.0908 to +0.0037.
 
 | Model | System A AUROC | System B AUROC | B − A | 95% fixed-score interval |
 |---|---:|---:|---:|---:|
@@ -199,7 +181,7 @@ In System B, mean predicted risk was 1.74% for Ridge, 1.52% for Elastic Net and 
 
 *External calibration before updating the models. Points below the diagonal indicate that predicted risk exceeds the observed event rate.*
 
-The event rate differed between systems, so changes in raw Brier score, log loss and AUPRC reflect differences in prevalence as well as model performance. [Additional checks](docs/methodology.md#fixed-score-sensitivity) quantify uncertainty conditional on the saved predictions and examine the sensitivity of predictions to calcium measurements.
+The event rate differed between systems, so changes in raw Brier score, log loss and AUPRC reflect differences in prevalence as well as model performance.
 
 ## Cross-System Distribution Shift
 
@@ -413,18 +395,16 @@ experiment.
 
 ## Reproducing the Analysis
 
-Run `python3 -B scripts/check_public.py` from the project root to check the published comparisons and notebook displays with the standard library. The [verification script](scripts/check_public.py) compares the reported differences against the full-precision values in the [archived tables](results/frozen/tables/). [Resampling and masking](scripts/transport_checks.py) require local patient-level files generated from authorized data. See the [input requirements](docs/methodology.md#fixed-score-sensitivity).
+From the project root, run `python3 -B scripts/check_public.py`. It uses the Python standard library to check the published comparisons against the [archived tables](results/frozen/tables/) and inspect saved notebook outputs for record codes.
+
+The separate `scripts/transport_checks.py` calculation requires local patient-level predictions for both systems and the System B feature matrix. The resampling and sensitivity methods above describe these inputs.
 
 <details>
 <summary>Full reproduction with authorized data, artifacts and documentation</summary>
 
 ### 1. Obtain the Source Data
 
-Obtain the PhysioNet/Computing in Cardiology Challenge 2019 training
-data from the
-[official PhysioNet Challenge 2019 dataset page](https://physionet.org/content/challenge-2019/1.0.0/).
-
-Place the health-system datasets under:
+Download the PhysioNet Challenge 2019 training files listed in the Data section. Place the files for each system in its own directory.
 
 ```text
 data/raw/training/training_setA/
