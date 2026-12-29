@@ -6,7 +6,7 @@ Three models trained in Health System A were evaluated without refitting in Heal
 
 All three models overestimated average risk in System B. A separate five-fold analysis tested whether adjusting the intercept alone was enough. Adjusting the slope as well lowered the Brier score for both logistic models. For LightGBM, the two approaches gave nearly identical scores.
 
-[Check the public tables](scripts/check_public.py) · [External discrimination](#external-discrimination) · [Measurement patterns](#domain-separability) · [Recalibration](#target-system-recalibration) · [Calcium sensitivity](#how-much-does-the-calcium-discrepancy-matter)
+[Main results](#main-results) · [External discrimination](#external-discrimination) · [Measurement patterns](#domain-separability) · [Recalibration](#target-system-recalibration) · [Calcium sensitivity](#how-much-does-the-calcium-discrepancy-matter)
 
 ## Study Design
 
@@ -413,7 +413,7 @@ experiment.
 
 ## Reproducing the Analysis
 
-Run `python3 -B scripts/check_public.py` from the project root to check the published comparisons and notebook displays with the standard library. This check uses aggregate tables. The check also compares the reported differences against the full-precision values in the archived tables. [Resampling and masking](scripts/transport_checks.py) require local patient-level files generated from authorized data. See the [input requirements](docs/methodology.md#fixed-score-sensitivity).
+Run `python3 -B scripts/check_public.py` from the project root to check the published comparisons and notebook displays with the standard library. The [verification script](scripts/check_public.py) compares the reported differences against the full-precision values in the [archived tables](results/frozen/tables/). [Resampling and masking](scripts/transport_checks.py) require local patient-level files generated from authorized data. See the [input requirements](docs/methodology.md#fixed-score-sensitivity).
 
 <details>
 <summary>Full reproduction with authorized data, artifacts and documentation</summary>
