@@ -18,8 +18,8 @@ subgroup performance.
 
 ### Methods
 
-We used the PhysioNet/Computing in Cardiology Challenge 2019 sepsis
-dataset and constructed a landmark prediction task at ICU hour 6.
+The study used the PhysioNet/Computing in Cardiology Challenge 2019
+sepsis dataset, with ICU hour 6 as the prediction landmark.
 
 The outcome was incident sepsis onset during ICU hours $(6,18]$, using
 only information available through hour 6.
@@ -38,9 +38,8 @@ Three models were evaluated:
 - Elastic-net logistic regression;
 - LightGBM.
 
-After locked external validation, we performed post-validation analyses
-of cross-system distribution shift, target-system recalibration, and
-subgroup sensitivity.
+Analyses of cross-system distribution shift, target-system recalibration,
+and subgroup sensitivity followed locked external validation.
 
 ### Results
 
@@ -169,34 +168,25 @@ Consequently, models developed from electronic health record data may
 learn not only physiologic relationships but also patterns specific to
 the environment in which those data were generated [4,5].
 
-In this study, we use two health systems represented in the
-PhysioNet/Computing in Cardiology Challenge 2019 dataset to examine
-cross-health-system transportability [6,7].
+The PhysioNet/Computing in Cardiology Challenge 2019 dataset includes
+records from two health systems [6,7]. Health System A supplied the data
+for cohort definition, feature design, model development, and internal
+validation. Health System B remained locked until the full prediction
+pipeline was frozen.
 
-The study deliberately separates model development from external
-evaluation.
+External validation compared two regularized logistic regression models
+with LightGBM on discrimination, probability accuracy, and calibration
+in System B.
 
-Health System A is used for cohort construction, feature design, model
-development, and internal validation.
+The analysis of distribution shift began only after external validation.
+It compared measurement availability and intensity, distributions of
+observed values, demographics, and care settings. Domain classifiers
+assessed how readily the predictors distinguished the two systems.
 
-Health System B remains locked until the complete System A prediction
-pipeline has been frozen.
-
-We compare two regularized logistic regression models with LightGBM and
-evaluate discrimination, probability accuracy, and calibration during
-external transport.
-
-Only after completion of the locked external analysis do we investigate
-cross-system distribution shift, including measurement availability,
-observed-value distributions, measurement intensity, demographic and
-care-context composition, and domain separability.
-
-We then evaluate whether simple target-system recalibration can restore
-probability reliability without refitting the underlying prediction
-models.
-
-Finally, we examine whether external performance differs across selected
-age, gender, and ICU-context subgroups.
+A separate analysis tested whether recalibration in System B could
+improve risk estimates without refitting the prediction models.
+Subgroup comparisons examined variation in external performance by
+age, gender, and ICU context.
 
 The study therefore addresses a broader question than identifying the
 highest-performing sepsis classifier:
@@ -211,8 +201,8 @@ highest-performing sepsis classifier:
 
 ## 2.1 Data Source and Study Design
 
-We used the publicly available PhysioNet/Computing in Cardiology
-Challenge 2019 sepsis dataset [6,7].
+The patient records came from the publicly available PhysioNet/Computing
+in Cardiology Challenge 2019 sepsis dataset [6,7].
 
 The raw data contained 20,336 patient records from Health System A and
 20,000 patient records from Health System B.
@@ -531,10 +521,8 @@ systems.
 
 ## 2.11 Distribution-Shift Analysis
 
-Distribution-shift analyses were performed only after locked external
-validation.
-
-We examined:
+After locked external validation, the analysis compared the two systems
+on the following measures.
 
 - outcome prevalence;
 - measurement availability;
@@ -762,7 +750,7 @@ Differences in AUPRC were less certain.
 ![Locked external calibration in Health System B](../figures/system_b_external_calibration.png)
 
 
-As a post-validation reference we applied a constant risk of 371/18,699, estimated in System A, to System B. Brier score was 0.009739 and log loss was 0.057995. Both linear models had slightly worse Brier scores but lower log loss. LightGBM had lower point estimates on both metrics. A constant estimated retrospectively from System B itself scored 0.009637 and 0.054766. These descriptive contrasts do not establish statistical superiority.
+A post-validation benchmark assigned every patient in System B the event rate observed in System A (371/18,699). Brier score was 0.009739 and log loss was 0.057995. Both linear models had slightly worse Brier scores but lower log loss. LightGBM had lower point estimates on both metrics. A constant estimated retrospectively from System B itself scored 0.009637 and 0.054766. These descriptive contrasts do not establish statistical superiority.
 
 The frozen LightGBM model uses 600 two-leaf trees. Each tree splits once, so the score is additive on the log-odds scale in the supplied predictors. Its performance cannot be attributed to learned interactions between those predictors.
 

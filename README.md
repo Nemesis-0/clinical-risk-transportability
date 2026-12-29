@@ -1,6 +1,6 @@
 # Clinical Risk Transportability Across Health Systems
 
-I trained three sepsis risk models in one health system and tested them in another. At ICU hour 6, the task is to estimate the probability of onset over the next 12 hours among patients with an ascertainable outcome.
+Three sepsis risk models trained in Health System A were tested in Health System B. At ICU hour 6, each model estimates the probability of sepsis onset over the next 12 hours. The analysis includes only patients whose outcome could be determined.
 
 **The main shift was in the level of predicted risk.** In System B, the frozen LightGBM model predicted 1.66% on average. The event rate was 0.97% (175 of 17,982). AUROC changed from 0.6954 to 0.6538, with a 95% fixed-score bootstrap interval of −0.0908 to +0.0037 for the difference.
 
