@@ -46,8 +46,49 @@ def compare():
     rounded = [(round(x, 6), round(y, 6)) for _, (x, y) in pairs]
     check(rounded == [(0.009739, 0.057995), (0.009670, 0.054843),
                       (0.009605, 0.053152), (0.009607, 0.053166)], "Comparison table")
+    names = ("Constant risk from System A", "Original LightGBM", "Intercept only", "Intercept and slope")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
+    for idx, (name, (x, y)) in enumerate(zip(names, rounded)):
+        fitted = "Yes" if idx >= 2 else "No"
+        check(f"| {name} | {fitted} | {x:.6f} | {y:.6f} |" in readme, "Review README score table")
     for label, (x, y) in pairs:
         print(f"{label:24} Brier {x:.6f}  log loss {y:.6f}")
+
+
+def check_updates():
+    """Recompute signed score differences from the full-precision aggregate table."""
+    models = ("Ridge Logistic Regression", "Elastic-Net Logistic Regression", "LightGBM")
+    strategies = ("Original", "Intercept only", "Intercept + slope")
+    rows = table("system_b_recalibration_performance")
+    scores = {(r["model"], r["strategy"]): r for r in rows}
+    check(len(rows) == len(scores) == 9 and set(scores) == {
+        (m, s) for m in models for s in strategies}, "Recalibration grid")
+    fields = {"delta_Brier": "Brier_score", "delta_log_loss": "log_loss"}
+    seen = set()
+    changes = {}
+    for r in table("system_b_slope_incremental_value"):
+        m, metric = r["model"], r["metric"]
+        check(m in models and metric in fields and (m, metric) not in seen, "Contrast grid")
+        seen.add((m, metric))
+        field = fields[metric]
+        original, single, both = (float(scores[m, s][field]) for s in strategies)
+        check(all(math.isfinite(v) and v >= 0 for v in (original, single, both))
+              and max(both, single) < original, "Loss after recalibration")
+        delta = both - single
+        lo, hi = float(r["lower_95_ci"]), float(r["upper_95_ci"])
+        check(math.isclose(delta, float(r["estimate"]), abs_tol=1e-12, rel_tol=0)
+              and math.isfinite(lo) and math.isfinite(hi) and lo <= delta <= hi,
+              "Inconsistent paired difference or interval")
+        crosses = m == "LightGBM" or (m == models[1] and metric == "delta_log_loss")
+        check((delta > 0 if m == "LightGBM" else delta < 0)
+              and (lo < 0 < hi if crosses else hi < 0), "Review reported direction and interval")
+        changes[m, metric] = delta
+        print(m, metric, f"{delta:+.8f}", f"[{lo:+.8f}, {hi:+.8f}]")
+    check(len(seen) == 6, "Missing paired comparison")
+    manuscript = (ROOT / "docs" / "manuscript.md").read_text(encoding="utf-8").splitlines()
+    for m, short in zip(models, ("Ridge", "Elastic Net", "LightGBM")):
+        brier, loss = (f"{changes[m, metric]:+.8f}".replace("-", "−") for metric in fields)
+        check(f"| {short} | {brier} | {loss} |" in manuscript, "Review manuscript differences")
 
 
 def check_displays():
@@ -69,4 +110,5 @@ def check_displays():
 
 if __name__ == "__main__":
     compare()
+    check_updates()
     check_displays()

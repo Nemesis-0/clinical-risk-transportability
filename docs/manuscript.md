@@ -52,8 +52,9 @@ The System B external-validation cohort contained 17,982 patients with
 Internal AUROC was 0.685 for Ridge logistic regression, 0.689 for
 elastic-net logistic regression, and 0.695 for LightGBM.
 
-During locked external validation, AUROC declined to 0.610, 0.617, and
-0.654, respectively.
+External AUROC estimates were 0.610, 0.617 and 0.654, respectively.
+The fixed-score bootstrap interval for the AUROC change included zero
+for LightGBM and lay below zero for both logistic models.
 
 All three models overpredicted absolute risk in System B. External
 calibration-in-the-large was approximately -0.60 for Ridge, -0.46 for
@@ -71,9 +72,9 @@ AUROC of 0.994.
 Cross-fitted target-system recalibration improved Brier score and log
 loss for all three models.
 
-Adding slope updating further reduced Brier score for Ridge and
-elastic-net logistic regression, whereas LightGBM obtained essentially
-all observed recalibration benefit from intercept-only updating.
+Fitting a slope in addition to the intercept reduced the Brier score
+for both logistic models. The two LightGBM updates gave similar scores,
+with both intervals for the incremental differences spanning zero.
 
 Age and gender contrasts were imprecise and did not establish comparable discrimination.
 Performance degradation was more apparent among patients with unknown
@@ -81,16 +82,10 @@ ICU-unit context.
 
 ### Conclusions
 
-Transport from one health system to another produced both loss of
-discrimination and substantial miscalibration despite reasonable
-internal validation.
-
-The external shift was accompanied by pronounced differences in
-measurement and recording processes.
-
-Transportability failure differed across model classes: the linear
-models exhibited both baseline-risk and risk-scale miscalibration,
-whereas LightGBM primarily exhibited baseline-risk miscalibration.
+The external cohort had lower AUROC point estimates and lower observed
+event rates than the average predicted risks. Measurement patterns also
+differed across systems. The two logistic models had calibration slopes
+well below one in System B. The LightGBM slope remained close to one.
 
 Simple target-system recalibration improved probabilistic reliability
 without refitting the underlying prediction models.
@@ -689,8 +684,12 @@ models showed evidence of excessive dispersion in predicted risks.
 
 ## 3.3 Locked External Validation
 
-All three models lost discrimination when transported from System A to
-System B.
+All three AUROC point estimates were lower in System B. In a separate
+[fixed-score analysis](../README.md#external-discrimination), 1,000
+outcome-stratified bootstrap replicates gave 95% intervals below zero
+for both logistic models. For LightGBM the difference (B minus A) was
+−0.0416 with an interval of −0.0908 to +0.0037. These intervals condition
+on the saved predictions and exclude variation from refitting.
 
 **Table 2. Change in AUROC from System A internal validation to locked System B external validation.**
 
@@ -877,51 +876,25 @@ consistent with systematic overprediction.
 Cross-fitted intercept-only recalibration shifted mean predicted risk
 close to the observed System B event rate for all three models.
 
-For Ridge logistic regression, intercept-only recalibration improved
-Brier score by approximately 0.00020 and log loss by approximately
-0.00210.
+Relative to the original System A models, updating the intercept alone
+lowered the Brier score by about 0.000196 for Ridge, 0.000108 for
+elastic net and 0.000065 for LightGBM. Log loss fell by approximately
+0.00210, 0.00116 and 0.00169, respectively.
 
-Allowing the calibration slope to update produced further improvement,
-with total changes relative to the original predictions of approximately:
+The [paired comparisons](../results/frozen/tables/system_b_slope_incremental_value.csv)
+subtract the intercept-only loss from the loss after updating both
+intercept and slope. Negative differences favor the joint update.
 
-- Brier score: -0.00026;
-- log loss: -0.00265.
+| Model | Change in Brier score | Change in log loss |
+|---|---:|---:|
+| Ridge | −0.00006096 | −0.00055514 |
+| Elastic Net | −0.00005987 | −0.00036001 |
+| LightGBM | +0.00000217 | +0.00001421 |
 
-For elastic-net logistic regression, intercept-only updating improved
-Brier score by approximately 0.00011 and log loss by approximately
-0.00116.
-
-Intercept-and-slope updating produced larger total improvements of
-approximately:
-
-- Brier score: -0.00017;
-- log loss: -0.00152.
-
-LightGBM behaved differently.
-
-Intercept-only recalibration improved:
-
-- Brier score by approximately 0.000065;
-- log loss by approximately 0.00169.
-
-Allowing the slope to vary produced essentially no additional
-improvement.
-
-Direct comparison of intercept-and-slope with intercept-only updating
-showed an incremental Brier-score improvement of approximately:
-
-- -0.000061 for Ridge;
-- -0.000060 for elastic net;
-- +0.000002 for LightGBM.
-
-The Ridge and elastic-net Brier improvements had bootstrap intervals
-entirely below zero.
-
-The LightGBM interval crossed zero.
-
-Thus, the linear models showed additional Brier-score improvement after
-slope updating, whereas LightGBM's Brier-score improvement was
-essentially captured by intercept-only updating.
+For both logistic models the Brier intervals fell below zero. For log
+loss only the Ridge interval fell entirely below zero. LightGBM had
+slightly higher point estimates for both losses with the joint update,
+and both 95% bootstrap intervals included zero.
 
 **Figure 4. Calibration before and after target-system recalibration.**
 
@@ -980,46 +953,17 @@ not attributable to a single age, gender, or ICU-context subgroup.
 This study evaluated clinical prediction transportability using a
 deliberately separated development and external-validation design.
 
-Four principal findings emerged.
+Mean predictions exceeded the observed rate in System B for all three
+models. The two logistic models also showed a marked change in the scale
+of risk. Cross-fitting within B showed that updating the intercept reduced
+log loss for all three models. Fitting a slope as well reduced the Brier
+score for both logistic models. The two LightGBM updates gave nearly
+identical scores.
 
-First, all three models experienced meaningful degradation after
-transport from System A to System B.
-
-The reduction was particularly pronounced for the two regularized
-logistic regression models.
-
-LightGBM retained better external discrimination, although its
-performance also declined.
-
-Second, calibration failure was substantial.
-
-All three models systematically overpredicted absolute risk in System B,
-in the context of an external event rate that was approximately half
-that observed in System A.
-
-However, the form of miscalibration differed by model class.
-
-The linear models exhibited calibration slopes substantially below one,
-whereas LightGBM retained a slope near one.
-
-Third, the two health systems differed strongly in measurement and
-recording processes.
-
-Availability indicators alone nearly perfectly discriminated System A
-from System B.
-
-Large differences were observed in laboratory availability, monitoring
-density, and selected clinical-value distributions.
-
-Fourth, much of the external probability miscalibration was repairable
-without refitting the underlying prediction models.
-
-Simple intercept updating improved probabilistic performance for all
-three models.
-
-The linear models showed additional Brier-score improvement with slope
-updating, while LightGBM did not.
-
+Measurement availability alone distinguished records from the two systems
+with an AUROC of 0.988. Differences in clinical practice, case mix and
+recording conventions could all contribute. The comparison cannot
+attribute the change in prediction performance to any one of them.
 
 ## 4.2 Transportability Is More Than Discrimination
 
@@ -1047,39 +991,17 @@ environment [3].
 
 ## 4.3 Model Classes Failed Differently
 
-The transported linear models and LightGBM did not fail in the same way.
+For both logistic models, the calibration intercept with slope fixed at
+one was negative, and the fitted calibration slopes were well below one.
+The models overestimated average risk and spread the predicted log odds
+too widely. Updating the intercept addressed the first problem. Allowing
+the slope to vary lowered the Brier score further.
 
-For Ridge and elastic-net logistic regression, the negative
-calibration-in-the-large was accompanied by slopes substantially below
-one.
-
-This suggests two simultaneous problems:
-
-1. the average risk level was too high;
-2. the spread of predicted risks was too extreme on the log-odds scale.
-
-Consequently, intercept-only recalibration corrected the overall level
-but did not fully repair calibration.
-
-Estimating an additional slope parameter produced measurable incremental
-Brier-score improvement for both linear models.
-
-LightGBM showed a different pattern.
-
-Its calibration slope remained close to one despite systematic
-overprediction.
-
-This implies that relative risk scaling was comparatively well preserved
-even though the baseline risk had changed.
-
-Consistent with this interpretation, intercept-only recalibration
-captured essentially all of the observed improvement in Brier score and
-log loss.
-
-These results suggest that the appropriate form of target-system
-updating may depend on how a particular model class fails under
-transport.
-
+LightGBM overestimated average risk despite a calibration slope close
+to one. Adding a slope to the intercept update yielded a slightly higher
+Brier score and log loss. The intervals for the two differences included
+zero, so the comparison leaves the size and direction of any incremental
+benefit uncertain.
 
 ## 4.4 Measurement Processes Were Highly System Specific
 
@@ -1144,36 +1066,15 @@ which patients are measured [4,12].
 
 ## 4.6 Recalibration as a Practical Updating Strategy
 
-The recalibration analysis demonstrates that some forms of external
-failure may be repairable without rebuilding an entire clinical
-prediction model.
+A change in baseline risk can motivate an intercept adjustment. A change
+in the spread of predictions can also warrant fitting a slope [11].
+The two logistic models had lower Brier scores with the joint update.
+For LightGBM, both strategies gave nearly identical scores.
 
-This distinction is operationally important.
-
-If discrimination is largely preserved but baseline outcome risk changes,
-intercept updating may be sufficient to restore useful probability
-estimates.
-
-If calibration slope also changes substantially, an additional slope
-parameter may be needed [11].
-
-The results followed this pattern closely.
-
-LightGBM required primarily intercept correction, whereas the linear
-models showed additional Brier-score improvement with slope updating.
-
-Importantly, recalibration was evaluated using cross-fitting within
-System B.
-
-This avoided evaluating each patient's updated probability using
-recalibration parameters estimated from that same patient's outcome.
-
-Nevertheless, the recalibration results should not be interpreted as a
-new independent external validation.
-
-The updated models would require evaluation in another health system or
-future time period to establish post-update transportability.
-
+The calibrator applied to each patient used outcomes from the other
+four folds in System B. This design estimates performance after local
+adaptation. Evaluating the updated models in a later period or another
+system would address the separate question of transfer after updating.
 
 ## 4.7 Subgroup Findings
 
@@ -1287,27 +1188,15 @@ Clinical risk models that perform adequately during internal validation
 may behave substantially differently after transport to another health
 system.
 
-In this study, all three sepsis risk models lost discrimination and
-systematically overpredicted risk in the external environment.
+In System B, all three models overestimated mean risk and had lower
+AUROC point estimates. The uncertainty interval for the LightGBM AUROC
+difference included zero. Measurement patterns differed across systems,
+although their contribution to these changes remains uncertain.
 
-The transported linear models additionally developed marked calibration
-slope distortion, whereas LightGBM largely preserved its relative risk
-scale.
-
-The two health systems differed strongly in measurement availability and
-recording behavior, and health-system identity was highly predictable
-from the frozen clinical representation.
-
-These findings show that transportability failure occurred alongside
-substantial differences not only in patient-level recorded values but
-also in how clinical information was measured and documented.
-
-At the same time, external miscalibration was partly repairable through
-simple target-system recalibration.
-
-Simple target-system recalibration improved probabilistic reliability
-without refitting the underlying prediction models, with the required
-form of updating differing by model class.
+Cross-fitted recalibration improved the probability scores within
+System B. Fitting an additional slope lowered the Brier score for both
+logistic models. For LightGBM, the two recalibration strategies gave
+similar scores.
 
 Together, the results support a deployment framework in which clinical
 prediction models are not assumed to transport unchanged.

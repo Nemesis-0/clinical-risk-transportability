@@ -1,97 +1,28 @@
 # Clinical Risk Transportability Across Health Systems
 
-Three sepsis risk models trained in Health System A were tested in Health System B. At ICU hour 6, each model estimates the probability of sepsis onset over the next 12 hours. The analysis includes only patients whose outcome could be determined.
+**When sepsis risk models move to a new health system, how well do they rank patients by risk, and how closely do their predictions match observed event rates?**
 
-**The main shift was in the level of predicted risk.** In System B, the frozen LightGBM model predicted 1.66% on average. The event rate was 0.97% (175 of 17,982). AUROC changed from 0.6954 to 0.6538, with a 95% fixed-score bootstrap interval of −0.0908 to +0.0037 for the difference.
+Three models trained in Health System A were evaluated without refitting in Health System B. At ICU hour 6, each model predicted the risk of sepsis onset over the next 12 hours. The analysis included only patients whose outcomes could be determined.
 
-| Predictions on System B | Brier score | Log loss |
-|---|---:|---:|
-| Constant risk from System A | 0.009739 | 0.057995 |
-| Frozen LightGBM | 0.009670 | 0.054843 |
-| Update the intercept in B | 0.009605 | 0.053152 |
-| Update the intercept and slope in B | 0.009607 | 0.053166 |
+All three models overestimated average risk in System B. A separate five-fold analysis tested whether adjusting the intercept alone was enough. Adjusting the slope as well lowered the Brier score for both logistic models. For LightGBM, the two approaches gave nearly identical scores.
 
-The first two rows use no B labels to fit predictions. The last two use five-fold cross-fitting within B, with calibrators estimated on the other four folds. Updating the intercept alone gave about the same scores as fitting both parameters. These rows measure adaptation within B. Performance in a third system remains unknown.
-
-[Check the public tables](scripts/check_public.py) · [External discrimination](#external-discrimination) · [Recalibration](#target-system-recalibration) · [Calcium sensitivity](#how-much-does-the-calcium-discrepancy-matter)
+[Check the public tables](scripts/check_public.py) · [External discrimination](#external-discrimination) · [Measurement patterns](#domain-separability) · [Recalibration](#target-system-recalibration) · [Calcium sensitivity](#how-much-does-the-calcium-discrepancy-matter)
 
 ## Study Design
 
-The study deliberately separates model development from external
-evaluation.
-
 ### Health System A
 
-System A is the sole development environment.
-
-It is used for:
-
-- cohort definition;
-- prediction-horizon selection;
-- feature specification;
-- preprocessing design;
-- model selection;
-- hyperparameter tuning;
-- internal validation;
-- final model fitting.
+System A supplied all development data. Cohort criteria, the prediction window, features and preprocessing were specified here. Internal validation, model selection, tuning and final fitting used System A only.
 
 ### Health System B
 
-System B is reserved for locked external validation.
-
-Before the System A pipeline is frozen, System B is not used for:
-
-- feature selection;
-- feature engineering;
-- model selection;
-- hyperparameter tuning;
-- calibration adjustment;
-- performance-driven cohort modification.
-
-Only after the primary external evaluation is complete are
-distribution-shift diagnostics, recalibration analyses, and subgroup
-sensitivity analyses performed.
-
-This ordering prevents post-validation findings from being used to
-retroactively redefine the primary external experiment.
-
+The primary evaluation in System B applied the complete System A pipeline unchanged. Distribution shifts, subgroup differences and recalibration using System B outcomes were examined after that evaluation. The original external scores remain the reference for those comparisons.
 
 ## Prediction Task
 
-Prediction is performed at a fixed landmark:
+At hour 6, the models use information available through that hour to estimate the probability of a first reconstructed onset in `(6, 18]` hours after ICU admission.
 
-**ICU hour 6**
-
-Only information available at or before hour 6 is used.
-
-The primary outcome is incident sepsis onset during:
-
-```math
-(6,18]
-```
-
-hours after ICU admission.
-
-The target is therefore:
-
-```math
-P(
-\text{incident sepsis onset during }(6,18]
-\mid
-\text{information available through hour 6}
-).
-```
-
-Patients are eligible only if:
-
-1. ICU hour 6 is observed;
-2. sepsis onset is not left truncated;
-3. no reconstructed sepsis onset has occurred at or before hour 6;
-4. the outcome during the prediction window can be classified from
-   observed follow-up.
-
-Patients without an observed event are classified as negative only when
-follow-up extends through ICU hour 18.
+Patients needed an observation at hour 6, no left truncation of onset and no onset through that hour. An observed onset in the next 12 hours counted as an event. Patients without an observed event counted as negative only if follow-up extended through hour 18.
 
 In [System A](notebooks/01_cohort_audit.ipynb), 19,653 patients met the landmark and onset criteria. Of these, 954 (4.85%) had insufficient follow-up and no observed incident event. The final event rate therefore describes 18,699 patients with classifiable outcomes. Applying this model to all patients present at hour 6 would require assumptions about the missing outcomes.
 
@@ -191,12 +122,12 @@ LightGBM retains native missing-value handling.
 
 Performance is evaluated using:
 
-- AUROC;
-- AUPRC;
-- Brier score;
-- log loss;
-- calibration-in-the-large;
-- joint calibration intercept;
+- area under the receiver operating characteristic curve (AUROC),
+- area under the precision–recall curve (AUPRC),
+- Brier score,
+- log loss,
+- calibration-in-the-large (CITL),
+- joint calibration intercept,
 - calibration slope.
 
 
@@ -232,17 +163,13 @@ rather than an additional development dataset.
 
 ### Internal Validation
 
+In System A, AUROC ranged from 0.6845 to 0.6954. LightGBM had the highest point estimate and the calibration slope closest to one.
+
 | Model | Brier | Log loss | AUROC | AUPRC | CITL | Joint calibration intercept | Calibration slope |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Ridge | 0.01936 | 0.09372 | 0.6845 | 0.0426 | -0.002 | -0.670 | 0.818 |
 | Elastic Net | 0.01930 | 0.09325 | 0.6890 | 0.0460 | -0.001 | -0.451 | 0.877 |
 | LightGBM | 0.01927 | 0.09277 | 0.6954 | 0.0459 | 0.002 | -0.066 | 0.981 |
-
-Internal discrimination was similar across models.
-
-LightGBM had the highest internal AUROC point estimate and a calibration
-slope closest to one.
-
 
 ### External Discrimination
 
@@ -258,6 +185,8 @@ The intervals use 1,000 outcome-stratified bootstrap samples from each system. T
 
 ### External Calibration and Probability Accuracy
 
+In System B, mean predicted risk was 1.74% for Ridge, 1.52% for Elastic Net and 1.66% for LightGBM. The observed event rate was 0.97% (175 of 17,982). Both logistic models had calibration slopes well below one. The LightGBM slope was close to one despite the difference in average risk.
+
 | Model | Brier | Log loss | AUROC | AUPRC | CITL | Joint calibration intercept | Calibration slope |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Ridge | 0.00988 | 0.05674 | 0.6098 | 0.0156 | -0.600 | -2.364 | 0.546 |
@@ -266,29 +195,11 @@ The intervals use 1,000 outcome-stratified bootstrap samples from each system. T
 
 **What would a constant risk prediction achieve?** A model using only the System A event rate (371/18,699) has a Brier score of 0.009739 and log loss of 0.057995 in System B. LightGBM improves both point estimates. Both linear models improve log loss but slightly worsen the Brier score. The System B rate (175/17,982) gives 0.009637 and 0.054766 in hindsight. That constant uses the evaluation labels and was unavailable at deployment.
 
-All three models overpredicted absolute risk in System B.
+![Observed event rates against predicted sepsis risk for the three models in System B](figures/system_b_external_calibration.png)
 
-Mean predicted risk was approximately:
+*External calibration before updating the models. Points below the diagonal indicate that predicted risk exceeds the observed event rate.*
 
-- Ridge: 1.74%;
-- Elastic Net: 1.52%;
-- LightGBM: 1.66%;
-
-compared with an observed event rate of approximately 0.97%.
-
-The linear models also developed substantial calibration-slope
-distortion.
-
-LightGBM retained a slope close to one, suggesting that its relative risk
-scale was better preserved despite baseline-risk miscalibration.
-
-Because event prevalence differs substantially between Systems A and B,
-raw Brier score, log loss, and AUPRC are not interpreted as direct
-transportability measures by comparing their absolute values across
-systems.
-
-
-The B-minus-A AUROC point differences were −0.0747, −0.0719 and −0.0416 for Ridge, Elastic Net and LightGBM. The patient populations differ. [Additional checks](docs/methodology.md#fixed-score-sensitivity) separate sampling uncertainty from training variation and probe the calcium distribution without changing units or fitting new models.
+The event rate differed between systems, so changes in raw Brier score, log loss and AUPRC reflect differences in prevalence as well as model performance. [Additional checks](docs/methodology.md#fixed-score-sensitivity) quantify uncertainty conditional on the saved predictions and examine the sensitivity of predictions to calcium measurements.
 
 ## Cross-System Distribution Shift
 
@@ -320,7 +231,7 @@ analysis.
 
 ### How much does the calcium discrepancy matter?
 
-Of 8,499 recorded values in System B, 2,143 were below 2 on the supplied scale. As an exploratory check, the frozen models treated these values as missing while retaining the indicator that a measurement was recorded. No patient was excluded.
+Of 8,499 recorded values in System B, 2,143 were below 2 on the supplied scale. As an exploratory check, the frozen models treated these values as missing while retaining the indicator that a measurement was recorded. No patient was excluded. Masking reduced mean predicted risk for all three models, most sharply for Ridge.
 
 | Model | Mean predicted risk, original → masked | AUROC | Joint calibration slope |
 |---|---:|---:|---:|
@@ -332,8 +243,7 @@ For Ridge, the mean risk estimate fell by 0.193 percentage points. All three mea
 
 ## Domain Separability
 
-Post-validation domain classifiers quantify how easily Systems A and B
-can be distinguished from the recorded data.
+Could a classifier identify the health system from the measurements available for each patient? Using only indicators of which measurements were recorded gave a cross-validated AUROC of 0.988 for **health-system identity**. The high score reflects differences in recording patterns across the two systems.
 
 | Representation | Cross-validated domain AUROC |
 |---|---:|
@@ -343,50 +253,26 @@ can be distinguished from the recorded data.
 | High-coverage representation | 0.766 |
 | Strict high-coverage clinical/basic context | 0.706 |
 
-Measurement availability alone almost completely separated the two
-systems.
-
-However, meaningful separation remained even after restricting the
-representation to high-coverage clinical variables and basic context.
-
-These analyses characterize observable distribution shift and are not
-interpreted as proving a causal mechanism for prediction degradation.
-
+Even the clinical variables with high coverage and basic context carried information about the source system. This comparison cannot identify the cause of a shift in predictive performance.
 
 ## Target-System Recalibration
 
-After locked external validation, two recalibration strategies are
-evaluated without refitting the underlying System A models:
+How much did fitting a slope add to a simple adjustment of baseline risk? After the external evaluation, patients in System B were divided into five folds stratified by outcome. Each calibrator used outcomes from four folds to update predictions for the fifth. The original System A models stayed fixed.
 
-- intercept-only recalibration;
-- intercept-and-slope recalibration.
+For LightGBM, both updates lowered the two losses relative to the original model. The two adjustments gave nearly identical scores.
 
-Evaluation uses five-fold stratified cross-fitting within System B.
+| Predictions in System B | Fit with B outcomes | Brier score | Log loss |
+|---|---|---:|---:|
+| Constant risk from System A | No | 0.009739 | 0.057995 |
+| Original LightGBM | No | 0.009670 | 0.054843 |
+| Intercept only | Yes | 0.009605 | 0.053152 |
+| Intercept and slope | Yes | 0.009607 | 0.053166 |
 
-For each fold, recalibration parameters are estimated on the other four
-folds and applied to held-out patients.
+Only the last two rows use outcomes from System B for fitting. Subtracting the intercept-only loss from the joint update loss using unrounded values gives **+0.00000217** for Brier score and **+0.00001421** for log loss. Both bootstrap intervals include zero. These estimates leave uncertainty about the benefit of fitting a slope.
 
-### Main Findings
+For Ridge and Elastic Net the corresponding Brier differences were −0.000061 and −0.000060. Both intervals were below zero. These comparisons measure adaptation within System B. Performance after transfer to a third system remains unknown.
 
-For Ridge and Elastic Net:
-
-- intercept updating corrected baseline-risk mismatch;
-- estimating an additional slope provided further Brier-score improvement.
-
-For LightGBM:
-
-- intercept-only updating produced essentially all observed benefit;
-- estimating an additional slope provided little additional improvement.
-
-The result is consistent with the external calibration pattern:
-
-- the linear models showed both baseline-risk and risk-scale
-  miscalibration;
-- LightGBM primarily showed baseline-risk miscalibration.
-
-The recalibrated models have not been independently validated in a third
-health system.
-
+[Scores by model and strategy](results/frozen/tables/system_b_recalibration_performance.csv) · [Paired differences and intervals](results/frozen/tables/system_b_slope_incremental_value.csv)
 
 ## Subgroup Sensitivity
 
@@ -407,26 +293,10 @@ evidence of a causal subgroup effect.
 
 ## Interpretation
 
-The analysis supports four main observations.
+The differences in AUROC varied across models, while all three predicted too many events on average. Measurement patterns also differed sharply between systems, but these observational comparisons cannot establish why performance changed.
 
-First, internal validation did not fully describe performance after
-cross-health-system transport.
-
-Second, discrimination and calibration failed differently across model
-classes.
-
-Third, the target environment differed substantially in how clinical
-information was measured and recorded.
-
-Fourth, some external probability miscalibration was repairable without
-retraining the full prediction model.
-
-The analyses do **not** establish that measurement-process shift caused
-the loss of predictive performance.
-
-Rather, prediction degradation occurred alongside substantial observable
-differences between the two recorded-data environments.
-
+<details>
+<summary>Repository structure and notebook workflow</summary>
 
 ## Repository Structure
 
@@ -480,6 +350,10 @@ clinical-risk-transportability/
 │       │   └── ridge_system_a.joblib
 │       ├── predictions/
 │       └── tables/
+│
+├── scripts/
+│   ├── check_public.py
+│   └── transport_checks.py
 │
 ├── .gitignore
 ├── README.md
@@ -535,9 +409,14 @@ Later analyses are not used to retroactively modify the locked external
 experiment.
 
 
+</details>
+
 ## Reproducing the Analysis
 
-Run `python3 -B scripts/check_public.py` from the project root to check the published comparisons and notebook displays with the standard library. This check uses aggregate tables. Model fitting, individual predictions, resampling and masking require authorized source data.
+Run `python3 -B scripts/check_public.py` from the project root to check the published comparisons and notebook displays with the standard library. This check uses aggregate tables. The check also compares the reported differences against the full-precision values in the archived tables. [Resampling and masking](scripts/transport_checks.py) require local patient-level files generated from authorized data. See the [input requirements](docs/methodology.md#fixed-score-sensitivity).
+
+<details>
+<summary>Full reproduction with authorized data, artifacts and documentation</summary>
 
 ### 1. Obtain the Source Data
 
@@ -690,6 +569,8 @@ The project follows several analysis-governance rules:
 - Subgroup analyses are treated as sensitivity analyses.
 - Final outputs are stored separately from exploratory results.
 
+
+</details>
 
 ## Limitations
 
