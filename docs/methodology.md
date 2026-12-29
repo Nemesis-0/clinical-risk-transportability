@@ -1267,6 +1267,26 @@ The output includes the mean risk, Brier score, log loss, AUROC and the joint lo
 
 The script reads numeric arrays at fixed offsets in the two hash-locked linear pipelines and the embedded stump table in the tree model, without executing serialized objects. It applies the frozen training medians and scaling to linear inputs and follows the learned missing directions for trees. It rejects any model-file mismatch or original B probability discrepancy of 0.0000001 or more before reporting masked results. The code is specific to these three artifacts. It does not update them.
 
+### Frozen model contrasts
+
+System B has 17,982 patients and 175 events. The original rows agree with the [frozen validation table](../results/frozen/tables/system_b_external_validation_summary.csv). All results below use that same cohort. Intercept and slope come from a joint logistic fit on the prediction logit. The intercept therefore differs from calibration-in-the-large with the slope fixed to one.
+
+| Model | Scenario | Mean risk | Brier | Log loss | AUROC | Intercept | Slope |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Ridge | Original | 1.7444% | 0.009882 | 0.056743 | 0.60984 | −2.3642 | 0.5455 |
+| Ridge | Mask value | 1.5510% | 0.009761 | 0.055256 | 0.62586 | −1.6401 | 0.7094 |
+| Ridge | Mask value and clear flag | 1.5317% | 0.009754 | 0.055130 | 0.62810 | −1.5693 | 0.7247 |
+| Elastic Net | Original | 1.5201% | 0.009791 | 0.055459 | 0.61709 | −1.9997 | 0.6161 |
+| Elastic Net | Mask value | 1.3962% | 0.009734 | 0.054623 | 0.63122 | −1.5114 | 0.7216 |
+| Elastic Net | Mask value and clear flag | 1.3962% | 0.009734 | 0.054623 | 0.63122 | −1.5114 | 0.7216 |
+| LightGBM | Original | 1.6568% | 0.009670 | 0.054843 | 0.65379 | −0.2661 | 1.0701 |
+| LightGBM | Mask value | 1.6310% | 0.009662 | 0.054689 | 0.65736 | −0.1518 | 1.0947 |
+| LightGBM | Mask value and clear flag | 1.6310% | 0.009662 | 0.054689 | 0.65736 | −0.1518 | 1.0947 |
+
+Clearing the calcium flag as well made a further small difference for Ridge. Neither linear model reached a slope near one after masking. Separately, zeroing **all** availability indicators with the values otherwise unchanged gave Ridge an AUROC of 0.5874, mean risk of 2.535% and Brier score of 0.010105. This deliberately breaks the relationship between availability and values and can create unsupported inputs. These predictions do not estimate the effect of removing the features before fitting.
+
+The [AUROC differences](../README.md#external-discrimination) use seed 619, with the B-minus-A contrast formed within each replicate and linearly interpolated 2.5th and 97.5th percentiles. The intervals are marginal for each model. They do not test differences in the transport gaps between models. The masks and fixed-score intervals are follow-up analyses. The original locked tables remain the source of primary estimates.
+
 ## 12. Methodological Scope and Interpretation
 
 This study is designed to evaluate transportability between two health

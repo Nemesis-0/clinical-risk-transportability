@@ -27,7 +27,7 @@ The analysis emphasizes:
 - subgroup sensitivity.
 
 
-**External result.** LightGBM's AUROC changed from 0.6954 in System A to 0.6538 in System B. In B, mean predicted risk was 1.66% against an observed rate of 0.97%. The distinction between ranking and absolute risk motivated a separate [recalibration analysis](#target-system-recalibration).
+**External result.** LightGBM's AUROC changed from 0.6954 in System A to 0.6538 in System B. In B, mean predicted risk was 1.66% against an observed rate of 0.97%. The distinction between ranking and absolute risk motivated a separate [recalibration analysis](#target-system-recalibration). [AUROC intervals](#external-discrimination) · [Calcium sensitivity](#how-much-does-the-calcium-discrepancy-matter)
 
 ## Study Design
 
@@ -256,14 +256,15 @@ slope closest to one.
 
 ### External Discrimination
 
-All three models lost discrimination after transport to System B.
+AUROC was lower in System B for all three models. Both linear-model intervals lie below zero. The LightGBM interval includes zero and allows a loss of up to about 0.091.
 
-| Model | System A AUROC | System B AUROC | Change |
-|---|---:|---:|---:|
-| Ridge | 0.6845 | 0.6098 | -0.0747 |
-| Elastic Net | 0.6890 | 0.6171 | -0.0719 |
-| LightGBM | 0.6954 | 0.6538 | -0.0416 |
+| Model | System A AUROC | System B AUROC | B − A | 95% fixed-score interval |
+|---|---:|---:|---:|---:|
+| Ridge | 0.6845 | 0.6098 | −0.0747 | [−0.1255, −0.0261] |
+| Elastic Net | 0.6890 | 0.6171 | −0.0719 | [−0.1228, −0.0250] |
+| LightGBM | 0.6954 | 0.6538 | −0.0416 | [−0.0908, +0.0037] |
 
+The intervals use 1,000 outcome-stratified bootstrap samples from each system. They condition on the saved predictions and do not include uncertainty from training. System A contributes out-of-fold predictions and System B contributes predictions from the final frozen models. [Resampling and sensitivity methods](docs/methodology.md#fixed-score-sensitivity)
 
 ### External Calibration and Probability Accuracy
 
@@ -326,6 +327,18 @@ measurement-definition or scale heterogeneity.
 This post-validation finding does not alter the frozen external
 analysis.
 
+
+### How much does the calcium discrepancy matter?
+
+Of 8,499 recorded values in System B, 2,143 were below 2 on the supplied scale. As an exploratory check, the frozen models treated these values as missing while retaining the indicator that a measurement was recorded. No patient was excluded.
+
+| Model | Mean predicted risk, original → masked | AUROC | Joint calibration slope |
+|---|---:|---:|---:|
+| Ridge | 1.744% → 1.551% | 0.6098 → 0.6259 | 0.546 → 0.709 |
+| Elastic Net | 1.520% → 1.396% | 0.6171 → 0.6312 | 0.616 → 0.722 |
+| LightGBM | 1.657% → 1.631% | 0.6538 → 0.6574 | 1.070 → 1.095 |
+
+For Ridge, the mean risk estimate fell by 0.193 percentage points. All three means still exceeded the observed 0.973% event rate. This check cannot establish the measurement units, the cause of the shift or the performance of a retuned model. [All masking results](docs/methodology.md#frozen-model-contrasts)
 
 ## Domain Separability
 
