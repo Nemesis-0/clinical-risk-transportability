@@ -27,6 +27,8 @@ The analysis emphasizes:
 - subgroup sensitivity.
 
 
+**External result.** LightGBM's AUROC changed from 0.6954 in System A to 0.6538 in System B. In B, mean predicted risk was 1.66% against an observed rate of 0.97%. The distinction between ranking and absolute risk motivated a separate [recalibration analysis](#target-system-recalibration).
+
 ## Study Design
 
 The study deliberately separates model development from external
@@ -179,6 +181,8 @@ tree-based model under a common cohort, feature representation, and
 validation framework.
 
 
+The frozen LightGBM model uses 600 two-leaf trees. Each tree splits once, so the score is additive on the log-odds scale in the supplied predictors. Its performance cannot be attributed to learned interactions between those predictors.
+
 ## Internal Validation
 
 System A model development uses nested stratified cross-validation.
@@ -269,6 +273,8 @@ All three models lost discrimination after transport to System B.
 | Elastic Net | 0.00979 | 0.05546 | 0.6171 | 0.0165 | -0.458 | -2.000 | 0.616 |
 | LightGBM | 0.00967 | 0.05484 | 0.6538 | 0.0205 | -0.542 | -0.266 | 1.070 |
 
+**What would a constant risk prediction achieve?** A model using only the System A event rate (371/18,699) has a Brier score of 0.009739 and log loss of 0.057995 in System B. LightGBM improves both point estimates. Both linear models improve log loss but slightly worsen the Brier score. The System B rate (175/17,982) gives 0.009637 and 0.054766 in hindsight. That constant uses the evaluation labels and was unavailable at deployment.
+
 All three models overpredicted absolute risk in System B.
 
 Mean predicted risk was approximately:
@@ -290,6 +296,8 @@ raw Brier score, log loss, and AUPRC are not interpreted as direct
 transportability measures by comparing their absolute values across
 systems.
 
+
+The B-minus-A AUROC point differences were −0.0747, −0.0719 and −0.0416 for Ridge, Elastic Net and LightGBM. The patient populations differ. [Additional checks](docs/methodology.md#fixed-score-sensitivity) separate sampling uncertainty from training variation and probe the calcium distribution without changing units or fitting new models.
 
 ## Cross-System Distribution Shift
 
@@ -385,7 +393,7 @@ Post-validation subgroup analyses evaluate external performance across:
 - Gender = 0 versus Gender = 1;
 - ICU-unit context: Unit1, Unit2, or Unknown.
 
-Age and gender showed relatively stable discrimination.
+For LightGBM, the AUROC difference for age ≥65 minus age <65 was +0.0676 (95% bootstrap interval −0.0096 to +0.1506). The data allow meaningful differences. The gender contrasts were also inconclusive. These analyses do not establish equivalence.
 
 The most consistent degradation appeared among patients with unknown
 ICU-unit context.

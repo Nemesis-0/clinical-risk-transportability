@@ -76,7 +76,7 @@ Adding slope updating further reduced Brier score for Ridge and
 elastic-net logistic regression, whereas LightGBM obtained essentially
 all observed recalibration benefit from intercept-only updating.
 
-Subgroup discrimination was broadly stable across age and gender.
+Age and gender contrasts were imprecise and did not establish comparable discrimination.
 Performance degradation was more apparent among patients with unknown
 ICU-unit context.
 
@@ -762,6 +762,10 @@ Differences in AUPRC were less certain.
 ![Locked external calibration in Health System B](../figures/system_b_external_calibration.png)
 
 
+As a post-validation reference we applied a constant risk of 371/18,699, estimated in System A, to System B. Brier score was 0.009739 and log loss was 0.057995. Both linear models had slightly worse Brier scores but lower log loss. LightGBM had lower point estimates on both metrics. A constant estimated retrospectively from System B itself scored 0.009637 and 0.054766. These descriptive contrasts do not establish statistical superiority.
+
+The frozen LightGBM model uses 600 two-leaf trees. Each tree splits once, so the score is additive on the log-odds scale in the supplied predictors. Its performance cannot be attributed to learned interactions between those predictors.
+
 ## 3.4 Cross-System Distribution Shift
 
 The outcome event rate declined from 1.98% in System A to 0.97% in
@@ -938,12 +942,9 @@ essentially captured by intercept-only updating.
 
 ## 3.8 Subgroup Sensitivity
 
-Age and gender subgroup analyses showed relatively stable external
-discrimination.
+For LightGBM, the estimated AUROC difference between the older and younger groups was +0.0676 (95% bootstrap interval −0.0096 to +0.1506). This interval permits a substantial difference.
 
-LightGBM had a higher AUROC point estimate among patients aged 65 years
-or older than among younger patients, but the direct bootstrap contrast
-included zero.
+The contrast compares patients aged 65 or older with patients under 65. No equivalence margin was specified.
 
 No clear gender-specific AUROC differences were observed for any model.
 

@@ -323,6 +323,8 @@ The objective is not to construct a large model zoo, but to compare two
 regularized linear approaches with a nonlinear tree-based learner under
 a common frozen cohort and feature representation.
 
+The frozen LightGBM model uses 600 two-leaf trees. Each tree splits once, so the score is additive on the log-odds scale in the supplied predictors. Its performance cannot be attributed to learned interactions between those predictors.
+
 No additional model family is introduced after examination of Health
 System B performance.
 
@@ -1252,6 +1254,18 @@ distribution-shift analysis, recalibration, and subgroup sensitivity.
 Their numerical ordering preserves the intended separation between
 development, locked external evaluation, and post-validation analyses.
 
+
+### Fixed-score sensitivity
+
+The optional [local calculation](../scripts/transport_checks.py) reads the original System A out-of-fold scores, System B external scores and System B feature matrix. Run `python3 -I -B -S scripts/transport_checks.py` from an authorized project root. The public checkout excludes these tables. Output is aggregate only.
+
+For the internal constant baseline, each outer test fold receives the prevalence of its training complement. For external evaluation the constant uses all of A. AUROC differences use 1,000 percentile-bootstrap replicates by default, resampling patients within each outcome class separately in A and B. Models share each within-system draw. The interval conditions on fixed predictions, observed class counts and case mix. It excludes refitting uncertainty and does not correct dependence from overlapping training folds.
+
+Of recorded calcium values, 2,143 of 8,499 in B were below 2, compared with 0 of 5,850 in A. The source of the shift remains uncertain. Two exploratory interventions replace these B values with missing data, first retaining the measurement indicator and then clearing it as well. Retaining the indicator deliberately separates the value pathway from availability. Neither scenario changes units. The contrasts cannot attribute miscalibration to a specific cause.
+
+The output includes the mean risk, Brier score, log loss, AUROC and the joint logistic calibration intercept and slope. A further frozen Ridge contrast sets the contributions of all availability flags to zero. This is a coefficient sensitivity check. Estimating the performance of a model trained without those flags would require new nested validation.
+
+The script reads numeric arrays at fixed offsets in the two hash-locked linear pipelines and the embedded stump table in the tree model, without executing serialized objects. It applies the frozen training medians and scaling to linear inputs and follows the learned missing directions for trees. It rejects any model-file mismatch or original B probability discrepancy of 0.0000001 or more before reporting masked results. The code is specific to these three artifacts. It does not update them.
 
 ## 12. Methodological Scope and Interpretation
 
