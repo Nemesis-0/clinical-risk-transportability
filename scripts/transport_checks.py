@@ -132,8 +132,9 @@ def make_predictor(frozen):
     order = [names.index(name) for name in numeric+binary]
     check(len(numeric)==52 and sorted(order)==list(range(84)))
     blobs = [(frozen/"models"/(name+"_system_a.joblib")).read_bytes() for name in NAMES]
-    for data, digest in zip(blobs,DIGESTS):
-        check(hashlib.sha256(data).hexdigest()==digest)
+    for name, data, digest in zip(NAMES, blobs, DIGESTS):
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError(f"Unexpected frozen model digest: {name}")
     def vec(blob, offset, n=52):
         return struct.unpack_from("<%dd" % n,blob,offset)
     impute, center, scale = [vec(blobs[0],i) for i in (5792,6400,7360)]
@@ -221,6 +222,7 @@ def main(root,reps=1000):
     check(100<=reps<=10000)
     frozen = root/"results/frozen"
     print("Columns for point estimates: mean prediction, Brier, log loss, AUROC")
+    print("Checking local predictions against cohort totals and published scores", flush=True)
     a,b = load_predictions(frozen)
     rng = random.Random(619)
     diffs = list(zip(*(tuple(v-u for u,v in zip(pa,pb)) for pa,pb in zip(
@@ -230,6 +232,7 @@ def main(root,reps=1000):
         d = auc(b[2][j],b[1])-auc(a[2][j],a[1])
         print("AUROC B minus A, 95% fixed-score percentile interval",NAMES[j],
               fmt([d,q(ordered,.025),q(ordered,.975)]))
+    print("Checking model digests, prediction parity and calcium sensitivity", flush=True)
     calcium(root,frozen,b)
 
 
@@ -240,5 +243,13 @@ if __name__=="__main__":
     args = parser.parse_args()
     try:
         main(args.root,args.reps)
-    except Exception:
-        raise SystemExit("Stopped. Check the frozen files and prediction parity locally.") from None
+    except FileNotFoundError:
+        raise SystemExit("Missing input. Check --root, the local tables and frozen models.") from None
+    except PermissionError:
+        raise SystemExit("Cannot read a required local file. Check file permissions.") from None
+    except (ValueError, KeyError, IndexError, ArithmeticError, csv.Error, struct.error, OSError) as exc:
+        # Values and paths in third-party exception messages can identify a record.
+        message = f"{type(exc).__name__} in the last reported step. Check input schema and parity."
+        if str(exc).startswith("Unexpected frozen model digest: "):
+            message = str(exc)
+        raise SystemExit(message) from None

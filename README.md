@@ -26,7 +26,7 @@ Patients had to be under observation at hour 6 with no evidence of onset by that
 
 In System A, 19,653 patients met the landmark and onset criteria. Of these, 954 (4.85%) had insufficient follow-up and no observed incident event. The final event rate therefore describes 18,699 patients with classifiable outcomes. Extending the comparison to all patients present at hour 6 would require assumptions about the missing outcomes.
 
-The [System B summary](results/frozen/tables/system_b_cohort_summary.csv) reports separate counts for criteria that overlap. Subtracting those totals cannot isolate incomplete follow-up. Notebook 04 counts that exclusion separately when the source records are available.
+In System B, insufficient follow-up without an observed event excluded **1,736–1,795 patients (8.80%–9.08%)**, nearly twice the share in A. These are bounds from the [cohort counts](results/frozen/tables/system_b_cohort_summary.csv). Of 20,000 patients, 19,941 were observed at hour 6 and 223 had an unknown onset time because their first label was positive. Their overlap is unreported. Between 19,718 and 19,777 patients met the criteria before follow-up, of whom 17,982 had classifiable outcomes. Notebook 04 can count exclusions exactly with the source records. Differential follow-up may affect comparisons between systems.
 
 ## Data
 
@@ -175,7 +175,7 @@ In System B, mean predicted risk was 1.74% for Ridge, 1.52% for Elastic Net and 
 | Elastic Net | 0.00979 | 0.05546 | 0.6171 | 0.0165 | -0.458 | -2.000 | 0.616 |
 | LightGBM | 0.00967 | 0.05484 | 0.6538 | 0.0205 | -0.542 | -0.266 | 1.070 |
 
-**What would a constant risk prediction achieve?** A model using only the System A event rate (371/18,699) has a Brier score of 0.009739 and log loss of 0.057995 in System B. LightGBM improves both point estimates. Both linear models improve log loss but slightly worsen the Brier score. The System B rate (175/17,982) gives 0.009637 and 0.054766 in hindsight. That constant uses the evaluation labels and was unavailable at deployment.
+**What would a constant risk prediction achieve?** A model using only the System A event rate (371/18,699) has a Brier score of 0.009739 and log loss of 0.057995 in System B. LightGBM improves both point estimates. Both linear models improve log loss but slightly worsen the Brier score. The full-sample System B rate (175/17,982) gives 0.009637 and 0.054766 in hindsight. That constant uses the evaluation labels and was unavailable at deployment.
 
 ![Observed event rates against predicted sepsis risk for the three models in System B](figures/system_b_external_calibration.png)
 
@@ -247,10 +247,13 @@ For LightGBM, both updates lowered the two losses relative to the original model
 |---|---|---:|---:|
 | Constant risk from System A | No | 0.009739 | 0.057995 |
 | Original LightGBM | No | 0.009670 | 0.054843 |
+| System B rate, cross-fitted | Yes | 0.009637 | 0.054766 |
 | Intercept only | Yes | 0.009605 | 0.053152 |
 | Intercept and slope | Yes | 0.009607 | 0.053166 |
 
-Only the last two rows use outcomes from System B for fitting. Subtracting the intercept-only loss from the joint update loss using unrounded values gives **+0.00000217** for Brier score and **+0.00001421** for log loss. Both bootstrap intervals include zero. These estimates leave uncertainty about the benefit of fitting a slope.
+For each held-out fold, the local constant predicts the event rate among patients in the other four folds. This uses the same training outcomes as the two recalibration methods. Its scores round to the same six decimals as the full-sample System B constant above. The intercept update improved on this cross-fitted baseline by about 0.33% in Brier score and 2.95% in log loss.
+
+Subtracting the intercept-only loss from the joint update loss using unrounded values gives **+0.00000217** for Brier score and **+0.00001421** for log loss. Both bootstrap intervals include zero. These estimates leave uncertainty about the benefit of fitting a slope.
 
 For Ridge and Elastic Net the corresponding Brier differences were −0.000061 and −0.000060. Both intervals were below zero. These comparisons measure adaptation within System B. Performance after transfer to a third system remains unknown.
 

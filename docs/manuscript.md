@@ -656,8 +656,14 @@ frozen pipeline.
 The final external-validation cohort contained 17,982 eligible patients
 and 175 events, corresponding to an event rate of 0.97%.
 
-The System B event rate was therefore approximately half that observed
-in System A.
+The System B event rate was approximately half that in System A.
+Of 20,000 patients in B, 19,941 were observed at hour 6 and 223 had
+left-truncated onset. Their intersection contains between 164 and 223
+patients. With no prevalent cases, 19,718 to 19,777 patients met the
+initial criteria. Subtracting the 17,982 eligible patients bounds
+exclusions for incomplete follow-up without an observed event at
+1,736–1,795 (8.80%–9.08%), compared with 4.85% in A. Different patterns
+of follow-up may affect the comparison of patients with known outcomes.
 
 
 ## 3.2 Internal Validation in System A
@@ -1078,30 +1084,17 @@ system would address the separate question of transfer after updating.
 
 ## 4.7 Subgroup Findings
 
-The subgroup analyses did not identify strong evidence of demographic
-instability by age or gender.
+The age and gender AUROC contrasts were imprecise. For LightGBM,
+the estimate for patients aged 65 or older minus those under 65 was
++0.0676 (95% bootstrap interval −0.0096 to +0.1506). The interval
+includes zero and differences large enough to matter. These comparisons
+do not establish equivalent discrimination.
 
-In contrast, poorer discrimination was more apparent among patients with
-unknown ICU-unit context.
-
-This pattern was observed across multiple model classes.
-
-The Unknown ICU-unit indicator should not be interpreted as a causal
-clinical risk factor.
-
-Rather, it functions partly as a marker of recorded care context.
-
-Its association with weaker external discrimination is therefore
-consistent with the broader observation that transportability was more
-variable across documentation or care-context environments than across
-the evaluated demographic strata.
-
-However, event counts within ICU-context subgroups were limited and
-confidence intervals were correspondingly wider.
-
-These findings should therefore be considered sensitivity results rather
-than definitive evidence of interaction.
-
+Several models discriminated less well among patients with unknown
+ICU-unit context. Limited event counts widen the uncertainty around
+these estimates. Missing unit information may reflect how care was
+documented, and these exploratory analyses cannot establish a causal
+effect or a subgroup interaction.
 
 ## 4.8 Strengths
 
