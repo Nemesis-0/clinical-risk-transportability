@@ -77,8 +77,7 @@ for both logistic models. The two LightGBM updates gave similar scores,
 with both intervals for the incremental differences spanning zero.
 
 Age and gender contrasts were imprecise and did not establish comparable discrimination.
-Performance degradation was more apparent among patients with unknown
-ICU-unit context.
+Within System B, all three models had lower AUROC point estimates among patients with unknown ICU-unit context. Three of the six pairwise confidence intervals included zero.
 
 ### Conclusions
 

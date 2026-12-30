@@ -269,8 +269,7 @@ Post-validation subgroup analyses evaluate external performance across:
 
 For LightGBM, the AUROC difference for age ≥65 minus age <65 was +0.0676 (95% bootstrap interval −0.0096 to +0.1506). The data allow meaningful differences. The gender contrasts were also inconclusive. These analyses do not establish equivalence.
 
-The most consistent degradation appeared among patients with unknown
-ICU-unit context.
+Within System B, all three models had lower AUROC point estimates among patients with unknown ICU-unit context. Three of the six pairwise confidence intervals included zero.
 
 This finding is treated as a care-context sensitivity result rather than
 evidence of a causal subgroup effect.
